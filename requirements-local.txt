@@ -1,0 +1,8 @@
+# Opsional: jalankan Whisper Quran di server sendiri (ASR_MODE = "local").
+# Tambahkan isi file ini ke requirements.txt bila ingin dipakai di Streamlit Cloud
+# (butuh RAM besar, instalasi lebih lama).
+-r requirements.txt
+transformers>=4.44
+torch
+librosa>=0.10
+soundfile

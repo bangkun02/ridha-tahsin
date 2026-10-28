@@ -1,0 +1,116 @@
+# 📖 Tahsin AI — Koreksi Makharijul Huruf
+
+Aplikasi web Streamlit untuk melatih bacaan Al-Qur'an. Pengguna memilih ayat, mendengarkan contoh qari,
+merekam bacaan sendiri (voice note), lalu AI mengoreksi **makharijul huruf**, sifat huruf, harakat, mad, dan tajwid.
+
+## Fitur
+
+- **Ayat Al-Qur'an langsung** dari API (teks Utsmani, transliterasi, terjemahan Indonesia) untuk 114 surah
+- **Audio contoh qari** per ayat (Alafasy, Al-Husary, Abdul Basit, Al-Minshawi)
+- **Rekam suara** langsung di browser (`st.audio_input`) atau unggah file audio
+- **Pilih penyedia AI** di sidebar:
+  - **Groq** (default, gratis): Whisper large-v3 mentranskripsi → perbandingan kata & huruf → LLM (Llama 3.3 70B)
+    menjelaskan koreksi makhraj dalam bahasa Indonesia
+  - **Gemini**: mendengarkan audio langsung (bisa menilai sifat huruf & mad), dibantu Whisper Quran
+  - **Tanpa AI**: koreksi berbasis aturan dari huruf yang tertukar + data makhraj
+- Kata ditandai warna (hijau = benar, oranye = kurang tepat, merah = salah, abu-abu = terlewat) dan
+  huruf yang tertukar dideteksi otomatis (mis. ح terdengar ه, ص terdengar س)
+- **Panduan makhraj**: 5 makhraj umum dan detail 29 huruf hijaiyah (letak, sifat, tips, huruf yang sering tertukar)
+- **Riwayat latihan** per sesi + unduh CSV
+
+## Alur kerja (Groq)
+
+```
+Rekaman ──► Groq Whisper large-v3 ──► transkripsi ──► perbandingan kata & huruf
+                                                           │  (mis. ح → ه)
+                                                           ▼
+                                   Groq LLM (Llama 3.3 70B) ──► penjelasan makhraj + saran latihan
+```
+
+Jika LLM Groq gagal (mis. batas kuota), aplikasi otomatis menampilkan koreksi berbasis aturan.
+Catatan: LLM Groq hanya membaca teks (tidak mendengar audio), jadi penilaian sifat huruf/panjang mad
+lebih terbatas dibanding Gemini.
+
+## Struktur
+
+```
+├── app.py                     # Aplikasi Streamlit
+├── utils/
+│   ├── quran_api.py           # api.alquran.cloud + audio qari
+│   ├── groq_ai.py             # Groq Whisper + LLM
+│   ├── asr.py                 # Whisper Quran (HF API / lokal)
+│   ├── ai_feedback.py         # Prompt, skema hasil & Gemini
+│   ├── rule_feedback.py       # Koreksi per huruf tanpa LLM
+│   └── text_utils.py          # Normalisasi teks Arab & diff kata
+├── data/makhraj.py            # Data referensi makharijul huruf
+├── requirements.txt
+├── requirements-local.txt     # opsional, untuk menjalankan Whisper di server
+└── .streamlit/
+    ├── config.toml
+    └── secrets.toml.example
+```
+
+## 1. Siapkan API key (gratis)
+
+**Groq (cukup ini saja):** daftar di https://console.groq.com → menu **API Keys** → *Create API Key*
+→ salin kunci (diawali `gsk_`).
+
+Opsional: Gemini key (https://aistudio.google.com/apikey) dan Hugging Face token
+(https://huggingface.co/settings/tokens) bila ingin memakai Gemini atau Whisper Quran Tarteel.
+
+## 2. Jalankan di komputer
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate   |  Mac/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+
+copy .streamlit\secrets.toml.example .streamlit\secrets.toml   # Windows
+# cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # Mac/Linux
+# lalu isi GROQ_API_KEY
+
+streamlit run app.py
+```
+
+Tanpa secrets.toml pun bisa: masukkan key langsung di sidebar.
+
+## 3. Upload ke GitHub
+
+```bash
+git init
+git add .
+git commit -m "Tahsin AI: koreksi makharijul huruf"
+git branch -M main
+git remote add origin https://github.com/USERNAME/tahsin-ai.git
+git push -u origin main
+```
+
+> `.streamlit/secrets.toml` sudah ada di `.gitignore` — API key tidak ikut ter-upload.
+
+## 4. Deploy ke Streamlit Community Cloud
+
+1. Buka https://share.streamlit.io → **Create app** → pilih repo `tahsin-ai`, branch `main`, file `app.py`.
+2. Klik **Advanced settings → Secrets**, tempel:
+   ```toml
+   GROQ_API_KEY = "gsk_..."
+   ```
+3. **Deploy**. Mikrofon berfungsi karena Streamlit Cloud memakai HTTPS (izinkan akses mikrofon di browser).
+
+## Pengaturan opsional (secrets)
+
+| Kunci | Default | Keterangan |
+|---|---|---|
+| `AI_PROVIDER` | `groq` | `groq`, `gemini`, atau `tanpa` (pilihan awal di sidebar) |
+| `GROQ_MODEL` | `llama-3.3-70b-versatile` | Bisa `openai/gpt-oss-120b` |
+| `GROQ_ASR_MODEL` | `whisper-large-v3` | Bisa `whisper-large-v3-turbo` (lebih cepat) |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Ganti ke model Gemini lain bila perlu |
+| `HF_ASR_MODEL` | `tarteel-ai/whisper-base-ar-quran` | Model Whisper Quran |
+| `ASR_MODE` | `api` | `api` (HF Inference), `local` (jalankan model sendiri), `off` (hanya Gemini) |
+
+Jika model Tarteel tidak tersedia di HF Inference, aplikasi otomatis mencoba `openai/whisper-large-v3-turbo`.
+Untuk `ASR_MODE = "local"`, pakai `requirements-local.txt` (butuh RAM ±2 GB; di Streamlit Cloud gratis bisa lambat).
+
+## Catatan
+
+Koreksi AI adalah **alat bantu** belajar dan bisa keliru. Tetap talaqqi kepada guru Al-Qur'an yang bersanad.
+Data ayat: [AlQuran.cloud](https://alquran.cloud) · Audio: Islamic Network CDN.
