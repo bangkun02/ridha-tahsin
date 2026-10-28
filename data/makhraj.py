@@ -1,0 +1,177 @@
+"""Data referensi makharijul huruf (riwayat Hafs, pembagian Imam Ibnul Jazari)."""
+
+MAKHRAJ_UMUM = [
+    {
+        "nama": "Al-Jauf (الجوف)",
+        "letak": "Rongga mulut dan tenggorokan",
+        "huruf": "ا و ي",
+        "keterangan": "Tempat keluarnya huruf mad: alif sukun didahului fathah, wau sukun didahului "
+                      "dhammah, ya sukun didahului kasrah. Suara mengalir tanpa sentuhan lidah/bibir.",
+    },
+    {
+        "nama": "Al-Halq (الحلق)",
+        "letak": "Tenggorokan",
+        "huruf": "ء ه — ع ح — غ خ",
+        "keterangan": "Aqshal halq (pangkal, dekat dada): ء ه · Wasthul halq (tengah): ع ح · "
+                      "Adnal halq (ujung, dekat mulut): غ خ.",
+    },
+    {
+        "nama": "Al-Lisan (اللسان)",
+        "letak": "Lidah",
+        "huruf": "ق ك ج ش ي ض ل ن ر ط د ت ص س ز ظ ذ ث",
+        "keterangan": "Makhraj terbanyak (18 huruf): pangkal, tengah, tepi, dan ujung lidah "
+                      "yang bertemu langit-langit, gusi, atau gigi.",
+    },
+    {
+        "nama": "Asy-Syafatain (الشفتان)",
+        "letak": "Dua bibir",
+        "huruf": "ف و ب م",
+        "keterangan": "ف: perut bibir bawah + ujung gigi seri atas · ب م: kedua bibir rapat · "
+                      "و (bukan mad): kedua bibir dimonyongkan tanpa rapat.",
+    },
+    {
+        "nama": "Al-Khaisyum (الخيشوم)",
+        "letak": "Pangkal hidung",
+        "huruf": "نّ مّ",
+        "keterangan": "Tempat keluarnya dengung (ghunnah), misalnya pada nun/mim bertasydid, "
+                      "ikhfa', idgham bighunnah, dan iqlab.",
+    },
+]
+
+# huruf: (nama, kelompok, letak makhraj, sifat penting, tips, sering tertukar dengan)
+HURUF = {
+    "ء": ("Hamzah", "Al-Halq", "Pangkal tenggorokan (aqshal halq), paling dekat ke dada.",
+          "Jahr, syiddah — suara tertahan lalu lepas tegas.",
+          "Tekan dan lepaskan dari pangkal tenggorokan seperti hentakan, jangan dari tengah tenggorokan.",
+          "ع"),
+    "ا": ("Alif", "Al-Jauf", "Rongga mulut (hanya sebagai huruf mad).",
+          "Huruf mad, selalu sukun.",
+          "Panjangkan 2 harakat dengan mulut terbuka wajar; tidak ada sentuhan lidah.",
+          ""),
+    "ب": ("Ba", "Asy-Syafatain", "Kedua bibir (bagian basah) dirapatkan.",
+          "Jahr, syiddah, qalqalah.",
+          "Rapatkan bibir kuat; saat sukun pantulkan (qalqalah) — 'ab' jangan jadi 'ap'.",
+          "م / p"),
+    "ت": ("Ta", "Al-Lisan", "Ujung lidah bertemu pangkal gigi seri atas.",
+          "Hams (ada hembusan nafas), syiddah, tipis.",
+          "Biarkan sedikit nafas keluar; jangan ditebalkan seperti ط.",
+          "ط"),
+    "ث": ("Tsa", "Al-Lisan", "Ujung lidah bertemu ujung gigi seri atas (lidah sedikit keluar).",
+          "Hams, rakhawah (suara mengalir).",
+          "Julurkan ujung lidah sedikit di antara gigi lalu hembuskan — bukan 's'.",
+          "س"),
+    "ج": ("Jim", "Al-Lisan", "Tengah lidah bertemu langit-langit atas.",
+          "Jahr, syiddah, qalqalah.",
+          "Tekan tengah lidah ke langit-langit; jangan dilembekkan menjadi 'zy' atau 'dy'.",
+          "ز / ش"),
+    "ح": ("Ha (ḥa')", "Al-Halq", "Tengah tenggorokan (wasthul halq).",
+          "Hams, rakhawah — desah bersih dari tengah tenggorokan.",
+          "Sempitkan tengah tenggorokan lalu hembuskan seperti mendesah setelah minum air panas; "
+          "jangan dari dada seperti ه dan jangan serak seperti خ.",
+          "ه / خ"),
+    "خ": ("Kha", "Al-Halq", "Ujung tenggorokan (adnal halq), dekat pangkal lidah.",
+          "Hams, rakhawah, isti'la (tebal).",
+          "Suara gesek kasar seperti mendengkur ringan; tebal; jangan jadi 'k' atau 'h'.",
+          "ك / ح"),
+    "د": ("Dal", "Al-Lisan", "Ujung lidah bertemu pangkal gigi seri atas.",
+          "Jahr, syiddah, qalqalah, tipis.",
+          "Saat sukun pantulkan; jangan dibaca tebal seperti ض.",
+          "ض / ت"),
+    "ذ": ("Dzal", "Al-Lisan", "Ujung lidah bertemu ujung gigi seri atas.",
+          "Jahr, rakhawah, tipis.",
+          "Ujung lidah sedikit keluar seperti ث tetapi bersuara (bergetar) — bukan 'z' atau 'd'.",
+          "ز / د / ظ"),
+    "ر": ("Ra", "Al-Lisan", "Ujung lidah (sedikit ke punggung) bertemu gusi gigi seri atas.",
+          "Jahr, takrir, inhiraf; bisa tebal (tafkhim) atau tipis (tarqiq).",
+          "Getarkan cukup sekali, jangan bergetar berulang ('rrr'). Tebal bila berharakat fathah/dhammah.",
+          "ل"),
+    "ز": ("Zai", "Al-Lisan", "Ujung lidah dekat gigi seri bawah, ada celah dengan gigi atas.",
+          "Jahr, rakhawah, shafir (desis).",
+          "Desis bersuara seperti lebah; jangan jadi 'j' atau dzal.",
+          "ج / ذ / ظ"),
+    "س": ("Sin", "Al-Lisan", "Ujung lidah dekat gigi seri bawah.",
+          "Hams, rakhawah, shafir, tipis.",
+          "Desis tajam dan tipis; lidah tidak keluar (beda dengan ث).",
+          "ث / ص / ش"),
+    "ش": ("Syin", "Al-Lisan", "Tengah lidah mendekati langit-langit atas.",
+          "Hams, rakhawah, tafasysyi (suara menyebar di mulut).",
+          "Biarkan angin menyebar di dalam mulut seperti 'sy' panjang.",
+          "س"),
+    "ص": ("Shad", "Al-Lisan", "Sama dengan س, tetapi pangkal lidah terangkat.",
+          "Hams, shafir, isti'la, ithbaq (tebal sekali).",
+          "Angkat pangkal lidah dan bulatkan mulut sedikit; suaranya tebal — beda jelas dengan س.",
+          "س"),
+    "ض": ("Dhad", "Al-Lisan", "Salah satu/kedua tepi lidah bertemu gigi geraham atas.",
+          "Jahr, isti'la, ithbaq, istithalah (suara memanjang di tepi lidah).",
+          "Tekan tepi lidah ke geraham dan alirkan suara memanjang ke depan; tebal; bukan 'd' tebal.",
+          "د / ظ / ل"),
+    "ط": ("Tha", "Al-Lisan", "Sama dengan ت, dengan pangkal lidah terangkat.",
+          "Jahr, syiddah, isti'la, ithbaq, qalqalah — paling kuat.",
+          "Tebal dan tegas, tanpa hembusan nafas; saat sukun dipantulkan.",
+          "ت"),
+    "ظ": ("Zha", "Al-Lisan", "Sama dengan ذ (ujung lidah dan ujung gigi seri atas), tebal.",
+          "Jahr, rakhawah, isti'la, ithbaq.",
+          "Lidah sedikit keluar seperti ذ, tetapi pangkal lidah diangkat sehingga tebal — bukan 'z'.",
+          "ز / ذ / ض"),
+    "ع": ("'Ain", "Al-Halq", "Tengah tenggorokan (wasthul halq).",
+          "Jahr, bainiyah (antara tertahan dan mengalir).",
+          "Tekan tengah tenggorokan hingga suara sedikit tercekik; jangan disamakan dengan hamzah/alif.",
+          "ء"),
+    "غ": ("Ghain", "Al-Halq", "Ujung tenggorokan (adnal halq).",
+          "Jahr, rakhawah, isti'la.",
+          "Seperti suara berkumur, bersuara dan tebal; bukan 'g' atau 'r'.",
+          "ك / ر / خ"),
+    "ف": ("Fa", "Asy-Syafatain", "Bagian dalam bibir bawah bertemu ujung gigi seri atas.",
+          "Hams, rakhawah.",
+          "Sentuhkan gigi atas ke bibir bawah dan hembuskan; jangan jadi 'p'.",
+          "p / ب"),
+    "ق": ("Qaf", "Al-Lisan", "Pangkal lidah paling belakang bertemu langit-langit lunak.",
+          "Jahr, syiddah, isti'la, qalqalah.",
+          "Suara dari jauh di belakang, tebal dan tegas; bedakan dengan ك yang lebih ke depan dan tipis.",
+          "ك"),
+    "ك": ("Kaf", "Al-Lisan", "Pangkal lidah sedikit di depan makhraj ق, dengan langit-langit.",
+          "Hams, syiddah, tipis.",
+          "Tipis dan ada hembusan nafas; jangan ditebalkan.",
+          "ق"),
+    "ل": ("Lam", "Al-Lisan", "Tepi lidah (ujung depan) bertemu gusi gigi atas.",
+          "Jahr, inhiraf; tebal hanya pada lafzhul jalalah setelah fathah/dhammah.",
+          "Tipis secara umum; tebalkan 'Allah' setelah fathah/dhammah dan tipiskan setelah kasrah.",
+          "ر / ض"),
+    "م": ("Mim", "Asy-Syafatain", "Kedua bibir dirapatkan (ringan).",
+          "Jahr, ghunnah (dengung dari hidung).",
+          "Rapatkan bibir dan alirkan dengung dari hidung, terutama pada mim bertasydid.",
+          "ب"),
+    "ن": ("Nun", "Al-Lisan", "Ujung lidah bertemu gusi gigi seri atas.",
+          "Jahr, ghunnah.",
+          "Sertakan dengung dari hidung; perhatikan hukum nun sukun/tanwin (izhar, ikhfa', idgham, iqlab).",
+          "ل"),
+    "ه": ("Ha (hā')", "Al-Halq", "Pangkal tenggorokan (aqshal halq).",
+          "Hams, rakhawah — hembusan ringan.",
+          "Hembuskan nafas ringan dari dada seperti mengembunkan kaca; jangan ditekan seperti ح.",
+          "ح"),
+    "و": ("Wau", "Asy-Syafatain", "Kedua bibir dimonyongkan tidak rapat (bila bukan mad).",
+          "Jahr, rakhawah; sebagai mad keluar dari Al-Jauf.",
+          "Bulatkan bibir dengan jelas; bila mad, panjangkan 2 harakat.",
+          ""),
+    "ي": ("Ya", "Al-Lisan", "Tengah lidah bertemu langit-langit atas (bila bukan mad).",
+          "Jahr, rakhawah; sebagai mad keluar dari Al-Jauf.",
+          "Bila mad panjangkan 2 harakat dengan bibir agak melebar.",
+          ""),
+}
+
+_ALIAS = {"أ": "ء", "إ": "ء", "آ": "ء", "ؤ": "ء", "ئ": "ء", "ٱ": "ا",
+          "ة": "ت", "ى": "ا"}
+
+
+def info_huruf(ch: str):
+    """Ambil info makhraj untuk satu huruf (menerima variasi hamzah, ta marbuthah, dsb.)."""
+    if not ch:
+        return None
+    ch = ch.strip()
+    for c in ch:  # ambil huruf Arab pertama
+        c = _ALIAS.get(c, c)
+        if c in HURUF:
+            nama, kelompok, letak, sifat, tips, tertukar = HURUF[c]
+            return {"huruf": c, "nama": nama, "kelompok": kelompok, "letak": letak,
+                    "sifat": sifat, "tips": tips, "tertukar": tertukar}
+    return None
