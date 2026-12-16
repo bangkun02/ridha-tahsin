@@ -154,7 +154,7 @@ def identitas_laporan() -> dict:
 
 def metode_penilaian(hasil: dict) -> str:
     if provider == "Groq":
-        teks = f"Groq {GROQ_ASR_MODEL} + {GROQ_MODEL}"
+        teks = f"Groq {GROQ_ASR_MODEL} + {hasil.get('groq_model') or GROQ_MODEL}"
     elif provider == "Gemini":
         teks = f"Gemini {GEMINI_MODEL} (mendengar audio)"
     else:
@@ -251,7 +251,7 @@ with tab_latihan:
                 prompt = ai_feedback.build_prompt(surah_nama, nomor_ayat, ayat["arab"], ayat["latin"],
                                                   teks_whisper, diff_txt)
                 try:
-                    hasil["feedback"] = groq_ai.analyze(prompt, groq_key, GROQ_MODEL)
+                    hasil["feedback"], hasil["groq_model"] = groq_ai.analyze(prompt, groq_key, GROQ_MODEL)
                 except Exception as e:
                     hasil["gemini_error"] = f"Groq LLM gagal ({e}). Ditampilkan koreksi berbasis aturan."
                     hasil["feedback"] = rule_feedback.build_feedback(res, hasil["huruf_err"], skor_kata)

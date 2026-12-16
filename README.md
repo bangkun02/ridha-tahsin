@@ -9,7 +9,7 @@ merekam bacaan sendiri (voice note), lalu AI mengoreksi **makharijul huruf**, si
 - **Audio contoh qari** per ayat (Alafasy, Al-Husary, Abdul Basit, Al-Minshawi)
 - **Rekam suara** langsung di browser (`st.audio_input`) atau unggah file audio
 - **Pilih penyedia AI** di sidebar:
-  - **Groq** (default, gratis): Whisper large-v3 mentranskripsi → perbandingan kata & huruf → LLM (Llama 3.3 70B)
+  - **Groq** (default, gratis): Whisper large-v3 mentranskripsi → perbandingan kata & huruf → LLM (GPT-OSS 120B)
     menjelaskan koreksi makhraj dalam bahasa Indonesia
   - **Gemini**: mendengarkan audio langsung (bisa menilai sifat huruf & mad), dibantu Whisper Quran
   - **Tanpa AI**: koreksi berbasis aturan dari huruf yang tertukar + data makhraj
@@ -30,7 +30,7 @@ merekam bacaan sendiri (voice note), lalu AI mengoreksi **makharijul huruf**, si
 Rekaman ──► Groq Whisper large-v3 ──► transkripsi ──► perbandingan kata & huruf
                                                            │  (mis. ح → ه)
                                                            ▼
-                                   Groq LLM (Llama 3.3 70B) ──► penjelasan makhraj + saran latihan
+                                   Groq LLM (GPT-OSS 120B) ──► penjelasan makhraj + saran latihan
 ```
 
 Jika LLM Groq gagal (mis. batas kuota), aplikasi otomatis menampilkan koreksi berbasis aturan.
@@ -108,7 +108,7 @@ git push -u origin main
 | Kunci | Default | Keterangan |
 |---|---|---|
 | `AI_PROVIDER` | `groq` | `groq`, `gemini`, atau `tanpa` (pilihan awal di sidebar) |
-| `GROQ_MODEL` | `llama-3.3-70b-versatile` | Bisa `openai/gpt-oss-120b` |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | Bisa `openai/gpt-oss-20b` (lebih cepat). Bila model dihentikan Groq, aplikasi otomatis memakai model cadangan |
 | `GROQ_ASR_MODEL` | `whisper-large-v3` | Bisa `whisper-large-v3-turbo` (lebih cepat) |
 | `GEMINI_MODEL` | `gemini-2.5-flash` | Ganti ke model Gemini lain bila perlu |
 | `HF_ASR_MODEL` | `tarteel-ai/whisper-base-ar-quran` | Model Whisper Quran |
