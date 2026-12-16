@@ -3,13 +3,13 @@ from __future__ import annotations
 
 import html
 import os
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 import streamlit as st
 
 from data.makhraj import HURUF, MAKHRAJ_UMUM, info_huruf
-from utils import ai_feedback, asr, groq_ai, quran_api, rule_feedback
+from utils import ai_feedback, asr, groq_ai, laporan_docx, quran_api, rule_feedback
 from utils.text_utils import compare_words
 
 st.set_page_config(page_title="Tahsin AI — Koreksi Makhraj", page_icon="📖", layout="wide")
@@ -35,6 +35,9 @@ PROVIDERS = ["Groq", "Gemini", "Tanpa AI (aturan)"]
 _default_provider = secret("AI_PROVIDER") or ("Gemini" if secret("GEMINI_API_KEY") and not secret("GROQ_API_KEY")
                                                else "Groq")
 _default_idx = next((i for i, p in enumerate(PROVIDERS) if p.lower().startswith(str(_default_provider).lower()[:4])), 0)
+
+WIB = timezone(timedelta(hours=7), "WIB")
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 MIME = {"wav": "audio/wav", "mp3": "audio/mp3", "ogg": "audio/ogg", "flac": "audio/flac",
         "aac": "audio/aac", "webm": "audio/webm"}
@@ -117,6 +120,15 @@ with st.sidebar:
         st.markdown(f"{'✅' if (hf_token or ASR_MODE != 'api') else '⚠️'} Whisper Quran (mode: {ASR_MODE})")
         st.caption("Koreksi dari perbandingan huruf + data makhraj, tanpa LLM.")
 
+    st.divider()
+    with st.expander("🧾 Identitas laporan (Word)"):
+        st.caption("Dicetak di laporan Word. Boleh dikosongkan.")
+        st.text_input("Nama peserta", key="id_nama")
+        st.text_input("Kelas / halaqah", key="id_kelas")
+        st.text_input("Pembimbing / ustadz(ah)", key="id_pembimbing")
+        st.text_input("Lembaga", key="id_lembaga")
+        st.text_input("Tempat (untuk tanda tangan)", key="id_tempat")
+
 
 # ---------------------------------------------------------------- data ayat
 try:
@@ -133,6 +145,23 @@ kunci = f"{surah_no}:{nomor_ayat}"
 
 def geser(delta: int):
     st.session_state.ayat = min(max(1, st.session_state.ayat + delta), jumlah_ayat)
+
+
+def identitas_laporan() -> dict:
+    return {k: (st.session_state.get(f"id_{k}") or "").strip()
+            for k in ("nama", "kelas", "pembimbing", "lembaga", "tempat")}
+
+
+def metode_penilaian(hasil: dict) -> str:
+    if provider == "Groq":
+        teks = f"Groq {GROQ_ASR_MODEL} + {GROQ_MODEL}"
+    elif provider == "Gemini":
+        teks = f"Gemini {GEMINI_MODEL} (mendengar audio)"
+    else:
+        teks = "Berbasis aturan (tanpa LLM)"
+    if hasil.get("gemini_error") and hasil.get("feedback"):
+        teks += " — cadangan: koreksi berbasis aturan"
+    return teks
 
 
 def render_kata(results) -> str:
@@ -189,7 +218,8 @@ with tab_latihan:
             st.error("Mode tanpa AI butuh Hugging Face Token (atau ASR_MODE = \"local\").")
             st.stop()
 
-        hasil = {"waktu": datetime.now().strftime("%H:%M:%S")}
+        sekarang = datetime.now(WIB)
+        hasil = {"waktu": sekarang.strftime("%H:%M:%S")}
         with st.status("Menganalisis bacaan…", expanded=True) as status:
             teks_whisper, info = None, ""
             if provider == "Groq":
@@ -242,14 +272,19 @@ with tab_latihan:
                     hasil["gemini_error"] = f"Gemini gagal: {e}"
             status.update(label="Analisis selesai", state="complete", expanded=False)
 
-        st.session_state.hasil[kunci] = hasil
         fb = hasil.get("feedback")
-        st.session_state.riwayat.append({
-            "Waktu": hasil["waktu"], "Surah": surah_nama, "Ayat": nomor_ayat,
-            "Skor AI": fb.skor if fb else None,
-            "Kecocokan kata (%)": hasil.get("skor_kata"),
-            "Jumlah kesalahan": len(fb.kesalahan) if fb else None,
-        })
+        # data lengkap satu latihan, dipakai untuk tabel riwayat & laporan Word
+        hasil["record"] = {
+            "waktu": sekarang, "surah_no": surah_no, "surah": surah_nama,
+            "surah_arab": surah_map[surah_no]["name"], "ayat": nomor_ayat,
+            "arab": ayat["arab"], "latin": ayat["latin"], "terjemahan": ayat["terjemahan"],
+            "metode": metode_penilaian(hasil), "whisper": hasil.get("whisper"),
+            "skor_kata": hasil.get("skor_kata"), "feedback": fb.model_dump() if fb else None,
+            "kata": [{"word": r.word, "status": r.status, "heard": r.heard} for r in hasil.get("kata", [])],
+            "extra": list(hasil.get("extra") or []), "error": hasil.get("gemini_error"),
+        }
+        st.session_state.hasil[kunci] = hasil
+        st.session_state.riwayat.append(hasil["record"])
 
     # ------------------------------------------------------------ tampilkan hasil
     hasil = st.session_state.hasil.get(kunci)
@@ -312,6 +347,13 @@ with tab_latihan:
                 st.markdown("#### 🏋️ Saran latihan")
                 st.markdown("\n".join(f"- {p}" for p in fb.saran_latihan))
 
+        if hasil.get("record"):
+            ident = identitas_laporan()
+            st.download_button(
+                "📄 Unduh laporan ayat ini (Word)",
+                laporan_docx.buat_laporan([hasil["record"]], ident, dibuat=datetime.now(WIB)),
+                laporan_docx.nama_file(ident, datetime.now(WIB)), DOCX_MIME, key=f"docx_{kunci}")
+
         st.caption("⚠️ Koreksi AI adalah alat bantu belajar dan bisa keliru. "
                    "Tetap talaqqi (belajar langsung) kepada guru Al-Qur'an yang bersanad.")
 
@@ -344,7 +386,13 @@ with tab_riwayat:
     if not st.session_state.riwayat:
         st.info("Belum ada latihan di sesi ini. Rekam bacaan di tab Latihan.")
     else:
-        df = pd.DataFrame(st.session_state.riwayat)
+        df = pd.DataFrame([{
+            "Waktu": r["waktu"].strftime("%H:%M:%S"), "Surah": r["surah"], "Ayat": r["ayat"],
+            "Skor AI": r["feedback"]["skor"] if r["feedback"] else None,
+            "Kecocokan kata (%)": r["skor_kata"],
+            "Jumlah kesalahan": len(r["feedback"]["kesalahan"]) if r["feedback"] else None,
+            "Predikat": laporan_docx.predikat(laporan_docx.nilai(r)),
+        } for r in st.session_state.riwayat])
         k1, k2, k3 = st.columns(3)
         k1.metric("Jumlah latihan", len(df))
         k2.metric("Rata-rata skor AI", f"{df['Skor AI'].dropna().mean():.0f}" if df["Skor AI"].notna().any() else "—")
@@ -353,6 +401,16 @@ with tab_riwayat:
         if df["Skor AI"].notna().sum() > 1:
             st.line_chart(df["Skor AI"].reset_index(drop=True))
         st.dataframe(df, hide_index=True, width="stretch")
-        st.download_button("⬇️ Unduh riwayat (CSV)", df.to_csv(index=False).encode("utf-8"),
-                           "riwayat_tahsin.csv", "text/csv")
-        st.caption("Riwayat tersimpan selama sesi browser ini saja.")
+
+        st.markdown("#### 📄 Laporan Word")
+        st.caption("Laporan berisi identitas peserta, ringkasan nilai & predikat, rekap per ayat, "
+                   "huruf yang perlu diperbaiki, rincian koreksi tiap ayat, kesimpulan, dan kolom tanda tangan. "
+                   "Isi identitas di sidebar (🧾 Identitas laporan).")
+        catatan = st.text_area("Catatan pembimbing (opsional)", key="catatan_pembimbing",
+                               placeholder="Kosongkan bila ingin ditulis tangan setelah dicetak.")
+        ident = identitas_laporan()
+        st.download_button(
+            "⬇️ Unduh laporan lengkap (Word)",
+            laporan_docx.buat_laporan(st.session_state.riwayat, ident, catatan, dibuat=datetime.now(WIB)),
+            laporan_docx.nama_file(ident, datetime.now(WIB)), DOCX_MIME, type="primary")
+        st.caption("Riwayat tersimpan selama sesi browser ini saja — unduh laporan sebelum menutup halaman.")
