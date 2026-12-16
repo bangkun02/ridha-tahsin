@@ -16,7 +16,13 @@ merekam bacaan sendiri (voice note), lalu AI mengoreksi **makharijul huruf**, si
 - Kata ditandai warna (hijau = benar, oranye = kurang tepat, merah = salah, abu-abu = terlewat) dan
   huruf yang tertukar dideteksi otomatis (mis. ح terdengar ه, ص terdengar س)
 - **Panduan makhraj**: 5 makhraj umum dan detail 29 huruf hijaiyah (letak, sifat, tips, huruf yang sering tertukar)
-- **Riwayat latihan** per sesi + unduh CSV
+- **Riwayat latihan** per sesi + **laporan Word (.docx)** yang rapi dan siap cetak:
+  - kop laporan dengan basmalah, nomor laporan, dan identitas peserta/pembimbing/lembaga
+  - ringkasan nilai, kecocokan kata, dan predikat (Mumtaz, Jayyid Jiddan, Jayyid, Maqbul, Perlu Bimbingan)
+  - rekapitulasi per ayat dan daftar huruf yang paling sering perlu diperbaiki beserta letak makhrajnya
+  - rincian koreksi tiap ayat: teks Arab, transliterasi, terjemahan, kata berwarna, tabel koreksi, saran latihan
+  - kesimpulan & rekomendasi, catatan pembimbing, keterangan skala nilai, dan kolom tanda tangan
+  - bisa diunduh untuk satu ayat (tab Latihan) atau seluruh sesi (tab Riwayat); identitas diisi di sidebar
 
 ## Alur kerja (Groq)
 
@@ -41,6 +47,7 @@ lebih terbatas dibanding Gemini.
 │   ├── asr.py                 # Whisper Quran (HF API / lokal)
 │   ├── ai_feedback.py         # Prompt, skema hasil & Gemini
 │   ├── rule_feedback.py       # Koreksi per huruf tanpa LLM
+│   ├── laporan_docx.py        # Laporan Word (.docx) hasil latihan
 │   └── text_utils.py          # Normalisasi teks Arab & diff kata
 ├── data/makhraj.py            # Data referensi makharijul huruf
 ├── requirements.txt
@@ -111,6 +118,10 @@ Jika model Tarteel tidak tersedia di HF Inference, aplikasi otomatis mencoba `op
 Untuk `ASR_MODE = "local"`, pakai `requirements-local.txt` (butuh RAM ±2 GB; di Streamlit Cloud gratis bisa lambat).
 
 ## Catatan
+
+Laporan Word memakai font Arab **Traditional Arabic** (bawaan Windows/Microsoft Office). Bila font itu
+tidak ada, Word otomatis memakai font Arab pengganti. Font dapat diganti lewat `FONT_ARAB` di
+`utils/laporan_docx.py`. Jam di laporan memakai WIB (UTC+7).
 
 Koreksi AI adalah **alat bantu** belajar dan bisa keliru. Tetap talaqqi kepada guru Al-Qur'an yang bersanad.
 Data ayat: [AlQuran.cloud](https://alquran.cloud) · Audio: Islamic Network CDN.
