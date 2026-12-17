@@ -7,9 +7,10 @@ from pathlib import Path
 from urllib.parse import quote
 
 import streamlit as st
+import streamlit.components.v1 as components
 
-from data.makhraj import info_huruf
-from utils import laporan_docx, tampilan
+from data.makhraj import HURUF, info_huruf
+from utils import efek_beranda, laporan_docx, quran_api, tampilan
 from utils.tampilan import EMAS, GARIS, HIJAU, KERTAS, PANEL, TINTA
 from utils.text_utils import compare_words
 
@@ -55,6 +56,10 @@ IKON = {
                   '<rect x="17" y="14" width="4" height="6" rx="1.5"/>'),
     "laporan": _ikon('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/>'),
 }
+POLA = 'url("data:image/svg+xml,' + quote(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72"><g fill="none" '
+    'stroke="#E7CF95" stroke-opacity=".16" stroke-width="1"><rect x="24" y="24" width="24" height="24"/>'
+    '<rect x="24" y="24" width="24" height="24" transform="rotate(45 36 36)"/></g></svg>') + '")'
 IKON_CSS = "".join(f".lp-ikon.{k}::before {{ -webkit-mask-image:{v}; mask-image:{v}; }}\n" for k, v in IKON.items())
 
 CSS = f"""
@@ -174,9 +179,120 @@ a.lp-sekunder:hover {{ border-color:{HIJAU}; color:{HIJAU}; }}
 .lp-kaki {{ display:flex; justify-content:space-between; flex-wrap:wrap; gap:.6rem 1.5rem; margin-top:2.2rem;
   padding-top:1.2rem; border-top:1px solid {GARIS}; font-size:.84rem; color:{REDUP}; }}
 
+
+/* ---------- efek: latar 3D, bilah kaca, kartu miring, muncul saat digulir */
+.lp-langit {{ position:fixed; inset:0; z-index:0; pointer-events:none; }}
+[data-testid="stMain"] {{ position:relative; z-index:1; background:transparent; overflow-x:hidden; }}
+.st-key-lp_efek {{ position:absolute !important; width:1px; height:1px; overflow:hidden; opacity:0; pointer-events:none; }}
+
+.st-key-lp_nav {{ position:sticky; top:0; z-index:30; margin:0 -1rem .4rem; padding:.6rem 1rem .75rem;
+  background:rgba(255,255,255,.72); -webkit-backdrop-filter:saturate(1.4) blur(12px); backdrop-filter:saturate(1.4) blur(12px);
+  border-radius:0 0 14px 14px; transition:box-shadow .25s ease, background-color .25s ease; }}
+html.lp-gulir .st-key-lp_nav {{ background:rgba(255,255,255,.88); box-shadow:0 12px 30px -20px rgba(23,48,43,.45); }}
+
+.st-key-lp_hero {{ position:relative; }}
+.st-key-lp_hero::before, .st-key-lp_hero::after {{ content:""; position:absolute; z-index:-1; border-radius:50%;
+  pointer-events:none; will-change:transform; }}
+.st-key-lp_hero::before {{ width:560px; height:560px; right:-140px; top:-90px;
+  background:radial-gradient(closest-side, rgba(176,138,62,.22), rgba(176,138,62,0));
+  animation:lp-awan 16s ease-in-out infinite alternate; }}
+.st-key-lp_hero::after {{ width:480px; height:480px; left:-180px; bottom:-140px;
+  background:radial-gradient(closest-side, rgba(14,107,87,.15), rgba(14,107,87,0));
+  animation:lp-awan 19s ease-in-out infinite alternate-reverse; }}
+@keyframes lp-awan {{ from {{ transform:translate3d(0,0,0) scale(1); }} to {{ transform:translate3d(-46px,34px,0) scale(1.14); }} }}
+
+/* pembuka: satu rangkaian gerak saat halaman dibuka */
+.lp-judul {{ perspective:600px; }}
+.lp-judul .k {{ display:inline-block; transform-origin:50% 100%;
+  animation:lp-kata .8s cubic-bezier(.23,1,.32,1) both; animation-delay:calc(var(--i) * 70ms + 160ms); }}
+@keyframes lp-kata {{ from {{ opacity:0; transform:translate3d(0,.5em,0) rotateX(-55deg); }} to {{ opacity:1; transform:none; }} }}
+.lp-kutipan, .lp-kutipan-ket {{ animation:lp-naik .8s cubic-bezier(.23,1,.32,1) both; }}
+.lp-kutipan-ket {{ animation-delay:80ms; }}
+.lp-lead {{ animation:lp-naik .8s cubic-bezier(.23,1,.32,1) 650ms both; }}
+.lp-catatan {{ animation:lp-naik .8s cubic-bezier(.23,1,.32,1) 800ms both; }}
+.st-key-lp_pratinjau {{ animation:lp-kartu 1s cubic-bezier(.23,1,.32,1) 300ms both; }}
+@keyframes lp-naik {{ from {{ opacity:0; transform:translate3d(0,16px,0); }} to {{ opacity:1; transform:none; }} }}
+@keyframes lp-kartu {{ from {{ opacity:0; transform:perspective(1100px) rotateY(-14deg) rotateX(6deg) translate3d(30px,20px,0); }}
+  to {{ opacity:1; transform:none; }} }}
+
+/* kartu pratinjau: miring 3D mengikuti kursor dengan kilau */
+.st-key-lp_pratinjau {{ position:relative; z-index:1; transition:transform .25s cubic-bezier(.23,1,.32,1);
+  will-change:transform; }}
+.st-key-lp_pratinjau::after {{ content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  background:radial-gradient(520px circle at var(--gx,50%) var(--gy,0%), rgba(231,207,149,.28), rgba(231,207,149,0) 45%);
+  opacity:var(--go,0); transition:opacity .3s ease; }}
+.st-key-lp_pratinjau .kata.mirip, .st-key-lp_pratinjau .kata.salah {{ animation:lp-tanda 2.4s ease-in-out 1.4s 2; }}
+@keyframes lp-tanda {{ 0%,100% {{ text-shadow:none; }} 50% {{ text-shadow:0 0 18px rgba(180,83,9,.55); }} }}
+
+/* bintang segi delapan 3D di belakang kartu */
+.lp-hias {{ position:relative; height:0; z-index:0; }}
+.lp-bintang3d {{ position:absolute; width:130px; height:130px; perspective:520px; pointer-events:none; }}
+.lp-bintang3d.satu {{ right:-34px; top:-62px; }}
+.lp-bintang3d.dua {{ left:-46px; top:330px; width:84px; height:84px; opacity:.8; }}
+.lp-bintang3d .b {{ position:absolute; inset:0; transform-style:preserve-3d; animation:lp-putar 7s ease-in-out infinite alternate; }}
+.lp-bintang3d.dua .b {{ animation-duration:9s; animation-direction:alternate-reverse; }}
+.lp-bintang3d i {{ position:absolute; inset:21%; border:1.5px solid rgba(176,138,62,.8); border-radius:4px;
+  background:linear-gradient(135deg, rgba(231,207,149,.45), rgba(176,138,62,.06)); }}
+.lp-bintang3d i:nth-child(2) {{ transform:rotate(45deg); }}
+.lp-bintang3d i:nth-child(3) {{ transform:translateZ(12px); background:none; }}
+.lp-bintang3d i:nth-child(4) {{ transform:translateZ(12px) rotate(45deg); background:none; }}
+.lp-bintang3d i:nth-child(5) {{ transform:translateZ(-12px); background:none; opacity:.6; }}
+.lp-bintang3d i:nth-child(6) {{ transform:translateZ(-12px) rotate(45deg); background:none; opacity:.6; }}
+@keyframes lp-putar {{ from {{ transform:rotateX(18deg) rotateY(-38deg) rotateZ(0deg); }} to {{ transform:rotateX(-8deg) rotateY(38deg) rotateZ(45deg); }} }}
+
+/* pita angka */
+.lp-statistik {{ display:grid; grid-template-columns:repeat(4, 1fr); margin-top:3rem; border:1px solid {GARIS};
+  border-radius:16px; background:rgba(255,255,255,.7); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }}
+.lp-stat {{ padding:1.2rem 1.4rem; }}
+.lp-stat + .lp-stat {{ border-left:1px solid {GARIS}; }}
+.lp-angka {{ display:block; font-size:clamp(1.8rem, 1.4rem + 1.3vw, 2.5rem); font-weight:700; color:{HIJAU};
+  line-height:1.1; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }}
+.lp-stat > span:last-child {{ font-size:.88rem; color:{REDUP}; }}
+
+/* muncul saat digulir (aktif hanya bila skrip efek berjalan) */
+html.lp-fx .lp-muncul {{ opacity:0; transform:translate3d(0,24px,0);
+  transition:opacity .75s cubic-bezier(.23,1,.32,1) var(--d,0ms), transform .75s cubic-bezier(.23,1,.32,1) var(--d,0ms); }}
+html.lp-fx .lp-muncul.lp-in {{ opacity:1; transform:none; }}
+html.lp-fx .lp-langkah li::after {{ transform-origin:left center; transform:scaleX(0);
+  transition:transform .9s cubic-bezier(.65,.05,.36,1) calc(var(--d,0ms) + 300ms); }}
+html.lp-fx .lp-langkah li.lp-in::after {{ transform:scaleX(1); }}
+html.lp-fx .lp-langkah li::before {{ transform:scale(.4); transition:transform .5s cubic-bezier(.34,1.56,.64,1) calc(var(--d,0ms) + 120ms); }}
+html.lp-fx .lp-langkah li.lp-in::before {{ transform:none; }}
+
+/* peta makhraj */
+.st-key-lp_peta {{ margin-top:1.4rem; background:rgba(255,255,255,.78); border:1px solid {GARIS}; border-radius:18px;
+  padding:1rem 1.2rem .6rem; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  box-shadow:0 24px 60px -40px rgba(23,48,43,.5); }}
+.st-key-lp_peta iframe {{ display:block; }}
+.st-key-lp_peta [data-testid="stElementContainer"] {{ height:auto !important; }}
+
+/* ikon fitur & tombol: umpan balik saat disentuh atau disorot */
+.lp-ikon {{ transition:transform .25s cubic-bezier(.23,1,.32,1), background-color .2s ease; }}
+.lp-ikon::before {{ transition:background-color .2s ease; }}
+[data-testid="stBaseButton-primary"], [data-testid="stBaseButton-secondary"], a.lp-sekunder {{
+  transition:transform .15s ease, box-shadow .2s ease, background-color .15s ease, border-color .15s ease; }}
+[data-testid="stBaseButton-primary"]:active, [data-testid="stBaseButton-secondary"]:active, a.lp-sekunder:active {{ transform:scale(.97); }}
+@media (hover:hover) and (pointer:fine) {{
+  .lp-fitur > div:hover .lp-ikon {{ transform:translate3d(0,-3px,0) rotate(-6deg); background:{HIJAU}; }}
+  .lp-fitur > div:hover .lp-ikon::before {{ background:#fff; }}
+  .st-key-lp_hero [data-testid="stBaseButton-primary"]:hover, .st-key-lp_penutup [data-testid="stBaseButton-primary"]:hover {{
+    transform:translate3d(0,-2px,0); box-shadow:0 14px 28px -12px rgba(14,107,87,.65); }}
+}}
+
+/* penutup: pola bintang yang bergeser pelan (parallax) */
+.st-key-lp_penutup {{ position:relative; overflow:hidden; isolation:isolate; }}
+.st-key-lp_penutup::before {{ content:""; position:absolute; inset:-35% -5%; z-index:-1; background-image:{POLA};
+  background-size:72px 72px; transform:translate3d(0,var(--py,0px),0); }}
+.st-key-lp_penutup::after {{ content:""; position:absolute; z-index:-1; width:620px; height:620px; left:50%; top:-320px;
+  margin-left:-310px; border-radius:50%; background:radial-gradient(closest-side, rgba(231,207,149,.22), rgba(231,207,149,0)); }}
+
 @media (max-width: 900px) {{
   .lp-langkah {{ grid-template-columns:1fr 1fr; row-gap:2rem; }}
   .lp-langkah li:nth-child(2)::after {{ display:none; }}
+  .lp-statistik {{ grid-template-columns:1fr 1fr; }}
+  .lp-stat:nth-child(3) {{ border-left:0; }}
+  .lp-stat:nth-child(n+3) {{ border-top:1px solid {GARIS}; }}
+  .lp-bintang3d.dua {{ display:none; }}
 }}
 @media (max-width: 640px) {{
   .block-container {{ padding-top:.8rem; }}
@@ -194,10 +310,33 @@ a.lp-sekunder:hover {{ border-color:{HIJAU}; color:{HIJAU}; }}
   .lp-bagian {{ margin-top:3.2rem; }}
   .st-key-lp_pratinjau {{ padding:.8rem .7rem .8rem; }}
   .st-key-lp_penutup {{ padding:2rem 1.1rem; margin-top:3.4rem; }}
+  .st-key-lp_nav {{ margin:0 -.9rem .3rem; padding:.5rem .9rem .6rem; }}
+  .lp-bintang3d.satu {{ width:92px; height:92px; right:-14px; top:-40px; }}
+  .lp-stat {{ padding:1rem; }}
+  .st-key-lp_peta {{ padding:.7rem .6rem .4rem; }}
 }}
-@media (prefers-reduced-motion: reduce) {{ [data-testid="stMain"] {{ scroll-behavior:auto; }} }}
+@media (prefers-reduced-motion: reduce) {{
+  [data-testid="stMain"] {{ scroll-behavior:auto; }}
+  .st-key-lp_hero::before, .st-key-lp_hero::after, .lp-judul .k, .lp-kutipan, .lp-kutipan-ket, .lp-lead, .lp-catatan,
+  .st-key-lp_pratinjau, .st-key-lp_pratinjau .kata, .lp-bintang3d .b {{ animation:none; }}
+  .st-key-lp_pratinjau, .st-key-lp_pratinjau::after, .lp-ikon, .lp-ikon::before, .st-key-lp_nav,
+  [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-secondary"], a.lp-sekunder {{ transition:none; }}
+  html.lp-fx .lp-muncul, html.lp-fx .lp-langkah li::after, html.lp-fx .lp-langkah li::before {{ transition:none; }}
+}}
 </style>
 """
+
+
+JUDUL = " ".join(f'<span class="k" style="--i:{i}">{html.escape(k)}</span>'
+                 for i, k in enumerate("Sempurnakan bacaan Al\u2011Qur'an, kata demi kata".split()))
+
+
+def sematkan(isi: str, tinggi: int):
+    """Tampilkan HTML ber-JavaScript dalam iframe (st.iframe di Streamlit baru, components.html di 1.50)."""
+    if hasattr(st, "iframe"):
+        st.iframe(isi, height=tinggi)
+    else:
+        components.html(isi, height=tinggi)
 
 
 def pratinjau(nama: str) -> str:
@@ -219,6 +358,8 @@ def pratinjau(nama: str) -> str:
 
 st.html(tampilan.CSS)
 st.html(CSS)
+with st.container(key="lp_efek"):
+    sematkan(efek_beranda.skrip_efek(), 1)
 
 # ---------------------------------------------------------------- bilah atas
 with st.container(key="lp_nav", horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
@@ -226,7 +367,7 @@ with st.container(key="lp_nav", horizontal=True, horizontal_alignment="distribut
             '<span class="tag">Pendamping latihan tahsin Al-Qur\'an</span></div></div>', width="content")
     with st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center", gap="medium"):
         st.html('<nav class="lp-tautan" aria-label="Bagian halaman"><a href="#cara-kerja">Cara kerja</a>'
-                '<a href="#fitur">Fitur</a><a href="#adab">Sebelum mulai</a></nav>', width="content")
+                '<a href="#fitur">Fitur</a><a href="#peta">Peta makhraj</a><a href="#adab">Sebelum mulai</a></nav>', width="content")
         if st.button("Buka aplikasi", key="masuk_atas"):
             st.switch_page(LATIHAN)
 
@@ -237,7 +378,7 @@ with st.container(key="lp_hero"):
         st.html('<div class="lp-kutipan"><div class="ar" lang="ar">وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا</div></div>'
                 '<p class="lp-kutipan-ket">“Dan bacalah Al-Qur\'an itu dengan tartil.” '
                 '<cite>QS. Al-Muzzammil: 4</cite></p>'
-                '<h1 class="lp-judul">Sempurnakan bacaan Al‑Qur\'an, kata demi kata</h1>'
+                '<h1 class="lp-judul">' + JUDUL + '</h1>'
                 '<p class="lp-lead">Rekam bacaan Anda, dan Fashohah AI menandai kata yang kurang tepat langsung '
                 'di ayatnya. Huruf yang keliru dijelaskan makhrajnya, lengkap dengan cara melatihnya.</p>')
         with st.container(horizontal=True, vertical_alignment="center", gap="small"):
@@ -246,12 +387,25 @@ with st.container(key="lp_hero"):
             st.html('<a class="lp-sekunder" href="#cara-kerja">Lihat cara kerjanya</a>', width="content")
         st.html('<p class="lp-catatan">Gratis dan langsung di browser, tanpa membuat akun.</p>')
     with kanan:
+        st.html('<div class="lp-hias" data-lp-px="-0.08" aria-hidden="true">'
+                '<div class="lp-bintang3d satu"><div class="b"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>'
+                '<div class="lp-bintang3d dua"><div class="b"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>')
         with st.container(key="lp_pratinjau"):
             st.html('<div class="lp-pratinjau-kepala"><b>Contoh hasil koreksi</b>'
                     '<span>Dari rekaman dengan kekeliruan umum</span></div>')
             pilihan = st.segmented_control("Pilih contoh surah", list(CONTOH), default=list(CONTOH)[0],
                                            key="lp_contoh", label_visibility="collapsed")
             st.html(pratinjau(pilihan or list(CONTOH)[0]))
+
+# ---------------------------------------------------------------- pita angka
+st.html(f"""
+<section class="lp-statistik" aria-label="Cakupan materi">
+  <div class="lp-stat"><span class="lp-angka" data-n="114">114</span><span>surah, lengkap 30 juz</span></div>
+  <div class="lp-stat"><span class="lp-angka" data-n="6236">6.236</span><span>ayat siap dilatih</span></div>
+  <div class="lp-stat"><span class="lp-angka" data-n="{len(HURUF)}">{len(HURUF)}</span><span>huruf dengan panduan makhraj</span></div>
+  <div class="lp-stat"><span class="lp-angka" data-n="{len(quran_api.QARI)}">{len(quran_api.QARI)}</span><span>pilihan suara qari</span></div>
+</section>
+""")
 
 # ---------------------------------------------------------------- cara kerja
 st.html("""
@@ -283,6 +437,17 @@ st.html("""
   </div>
 </section>
 """)
+
+# ---------------------------------------------------------------- peta makhraj
+st.html("""
+<section class="lp-bagian" id="peta">
+  <h2>Peta makhraj interaktif</h2>
+  <p>Pilih huruf hijaiyah. Titik keluarnya menyala di skema kepala, lengkap dengan sifat dan cara melatihnya.
+  Di komputer, arahkan kursor ke skema untuk memutarnya.</p>
+</section>
+""")
+with st.container(key="lp_peta"):
+    sematkan(efek_beranda.peta_makhraj(), 470)
 
 # ---------------------------------------------------------------- adab
 st.html("""

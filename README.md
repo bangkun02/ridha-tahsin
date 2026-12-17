@@ -8,6 +8,11 @@ merekam bacaan sendiri (voice note), lalu AI mengoreksi **makharijul huruf**, si
 - **Halaman pembuka (Fashohah AI)**: perkenalan singkat dengan contoh hasil koreksi yang bisa dipilih
   (Al-Fatihah, Al-Ikhlas, Al-'Asr), cara kerja, dan fitur. Tombol *Mulai latihan* membuka halaman latihan
   (`/latihan`) tanpa memuat ulang, dan sidebar latihan punya tautan *Kembali ke beranda*
+  - Latar 3D huruf hijaiyah yang bergerak mengikuti kursor dan parallax saat digulir, kartu pratinjau yang
+    miring 3D, animasi muncul saat digulir, dan pita angka (114 surah, 6.236 ayat, dll.)
+  - **Peta makhraj interaktif**: pilih huruf, titik keluarnya menyala di skema kepala 3D beserta letak,
+    sifat, latihan, dan huruf yang sering tertukar
+  - Semua gerak dimatikan otomatis bila perangkat memakai pengaturan *kurangi gerakan*
 - **Ayat Al-Qur'an langsung** dari API (teks Utsmani, transliterasi, terjemahan Indonesia) untuk 114 surah
 - **Latihan beberapa ayat sekaligus** (hingga 20 ayat per rekaman): ayat tampil di panel mushaf berbingkai
   dengan penanda nomor ayat, bisa dengan transliterasi & terjemahan per ayat. Panel ayat menggulir sendiri dan
@@ -61,6 +66,7 @@ lebih terbatas dibanding Gemini.
 │   ├── rule_feedback.py       # Koreksi per huruf tanpa LLM
 │   ├── laporan_docx.py        # Laporan Word (.docx) hasil latihan
 │   ├── tampilan.py            # Gaya, panel mushaf & pemutar audio
+│   ├── efek_beranda.py        # Efek 3D/parallax & peta makhraj di beranda
 │   └── text_utils.py          # Normalisasi teks Arab & diff kata
 ├── data/makhraj.py            # Data referensi makharijul huruf
 ├── requirements.txt
