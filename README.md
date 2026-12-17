@@ -5,6 +5,9 @@ merekam bacaan sendiri (voice note), lalu AI mengoreksi **makharijul huruf**, si
 
 ## Fitur
 
+- **Halaman pembuka (Fashohah AI)**: perkenalan singkat dengan contoh hasil koreksi yang bisa dipilih
+  (Al-Fatihah, Al-Ikhlas, Al-'Asr), cara kerja, dan fitur. Tombol *Mulai latihan* membuka halaman latihan
+  (`/latihan`) tanpa memuat ulang, dan sidebar latihan punya tautan *Kembali ke beranda*
 - **Ayat Al-Qur'an langsung** dari API (teks Utsmani, transliterasi, terjemahan Indonesia) untuk 114 surah
 - **Latihan beberapa ayat sekaligus** (hingga 20 ayat per rekaman): ayat tampil di panel mushaf berbingkai
   dengan penanda nomor ayat, bisa dengan transliterasi & terjemahan per ayat. Panel ayat menggulir sendiri dan
@@ -46,7 +49,10 @@ lebih terbatas dibanding Gemini.
 ## Struktur
 
 ```
-├── app.py                     # Aplikasi Streamlit
+├── app.py                     # Titik masuk: navigasi beranda → latihan
+├── halaman/
+│   ├── beranda.py             # Halaman pembuka (landing page)
+│   └── latihan.py             # Halaman latihan, panduan makhraj, riwayat & laporan
 ├── utils/
 │   ├── quran_api.py           # api.alquran.cloud + audio qari
 │   ├── groq_ai.py             # Groq Whisper + LLM
