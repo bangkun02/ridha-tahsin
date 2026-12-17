@@ -111,15 +111,6 @@ with st.sidebar:
         st.caption(f"{'✅' if (hf_token or ASR_MODE != 'api') else '⚠️'} Whisper Quran (mode: {ASR_MODE})  \n"
                    "Koreksi dari perbandingan huruf dan data makhraj, tanpa LLM.")
 
-    st.subheader("Laporan Word", divider="gray")
-    with st.expander("Identitas di laporan"):
-        st.caption("Dicetak di laporan Word. Boleh dikosongkan.")
-        st.text_input("Nama peserta", key="id_nama")
-        st.text_input("Kelas / halaqah", key="id_kelas")
-        st.text_input("Pembimbing / ustadz(ah)", key="id_pembimbing")
-        st.text_input("Lembaga", key="id_lembaga")
-        st.text_input("Tempat (untuk tanda tangan)", key="id_tempat")
-
 
 # ---------------------------------------------------------------- data ayat
 try:
@@ -146,9 +137,18 @@ def geser(arah: int):
     st.session_state.sampai = min(jumlah_ayat, baru + rentang - 1)
 
 
+IDENTITAS = {  # kunci: label isian di formulir Data pembaca
+    "nama": "Nama pembaca", "nis": "Nomor induk (opsional)", "kelas": "Kelas / halaqah",
+    "pembimbing": "Pembimbing / ustadz(ah)", "lembaga": "Lembaga", "tempat": "Kota (untuk tanda tangan)",
+}
+CONTOH = {"nama": "Contoh: Ahmad Fauzan", "kelas": "Contoh: Halaqah Tahsin B",
+          "lembaga": "Contoh: Rumah Qur'an Al-Hikmah"}
+
+
 def identitas_laporan() -> dict:
-    return {k: (st.session_state.get(f"id_{k}") or "").strip()
-            for k in ("nama", "kelas", "pembimbing", "lembaga", "tempat")}
+    # disimpan terpisah dari widget agar tidak ikut terhapus saat halaman digambar ulang
+    simpanan = st.session_state.get("identitas", {})
+    return {k: (simpanan.get(k) or "").strip() for k in IDENTITAS}
 
 
 def metode_penilaian(hasil: dict) -> str:
@@ -348,7 +348,9 @@ with tab_latihan:
             laporan_docx.buat_laporan([hasil["record"]], ident, dibuat=datetime.now(WIB)),
             laporan_docx.nama_file(ident, datetime.now(WIB)), DOCX_MIME, key=f"docx_{kunci}",
             icon=":material/description:")
-        st.caption("Koreksi AI adalah alat bantu belajar dan bisa keliru. "
+        st.caption(("Laporan dicetak atas nama " + ident["nama"] + ". " if ident["nama"] else
+                    "Nama pembaca bisa diisi di tab Riwayat & laporan. ")
+                   + "Koreksi AI adalah alat bantu belajar dan bisa keliru. "
                    "Tetap talaqqi (belajar langsung) kepada guru Al-Qur'an yang bersanad.")
 
 with tab_panduan:
@@ -378,6 +380,22 @@ with tab_panduan:
              for h, v in HURUF.items()]), hide_index=True, width="stretch")
 
 with tab_riwayat:
+    st.subheader("Data pembaca", anchor=False)
+    st.caption("Dicetak di laporan Word. Isi sekali, lalu tekan Simpan. Semua kolom boleh dikosongkan.")
+    ident = identitas_laporan()
+    with st.form("form_identitas"):
+        isian, kunci_isian = {}, list(IDENTITAS)
+        for i in range(0, len(kunci_isian), 2):  # per baris agar urutan tetap benar saat ditumpuk di HP
+            for kol, k in zip(st.columns(2), kunci_isian[i:i + 2]):
+                isian[k] = kol.text_input(IDENTITAS[k], value=ident[k], placeholder=CONTOH.get(k), max_chars=80)
+        simpan = st.form_submit_button("Simpan data pembaca", icon=":material/save:")
+    if simpan:
+        st.session_state.identitas = {k: v.strip() for k, v in isian.items()}
+        ident = identitas_laporan()
+        st.success(f"Data tersimpan. Laporan akan dicetak atas nama {ident['nama']}." if ident["nama"]
+                   else "Data tersimpan. Nama pembaca masih kosong, laporan akan memakai kolom isian kosong.")
+
+    st.subheader("Riwayat latihan", anchor=False)
     if not st.session_state.riwayat:
         st.info("Belum ada latihan di sesi ini. Rekam bacaan di tab Latihan membaca, "
                 "hasilnya akan tercatat di sini.")
@@ -399,15 +417,16 @@ with tab_riwayat:
         st.dataframe(df, hide_index=True, width="stretch")
 
         st.subheader("Laporan Word", anchor=False)
-        st.caption("Berisi identitas peserta, ringkasan nilai dan predikat, rekap per latihan, "
-                   "huruf yang perlu diperbaiki, rincian koreksi, kesimpulan, dan kolom tanda tangan. "
-                   "Isi identitas di sidebar, bagian Laporan Word.")
+        st.caption("Berisi data pembaca, ringkasan nilai dan predikat, rekap per latihan, "
+                   "huruf yang perlu diperbaiki, rincian koreksi, kesimpulan, dan kolom tanda tangan.")
         catatan = st.text_area("Catatan pembimbing (opsional)", key="catatan_pembimbing",
                                placeholder="Kosongkan bila ingin ditulis tangan setelah dicetak.")
-        ident = identitas_laporan()
+        sekarang = datetime.now(WIB)
         st.download_button(
-            "Unduh laporan lengkap (Word)",
-            laporan_docx.buat_laporan(st.session_state.riwayat, ident, catatan, dibuat=datetime.now(WIB)),
-            laporan_docx.nama_file(ident, datetime.now(WIB)), DOCX_MIME, type="primary",
+            f"Unduh laporan {ident['nama']} (Word)" if ident["nama"] else "Unduh laporan (Word)",
+            laporan_docx.buat_laporan(st.session_state.riwayat, ident, catatan, dibuat=sekarang),
+            laporan_docx.nama_file(ident, sekarang), DOCX_MIME, type="primary",
             icon=":material/download:")
+        if not ident["nama"]:
+            st.caption("Nama pembaca belum diisi. Isi formulir Data pembaca di atas agar nama tercetak di laporan.")
         st.caption("Riwayat tersimpan selama halaman ini terbuka. Unduh laporan sebelum menutup halaman.")

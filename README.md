@@ -26,7 +26,9 @@ merekam bacaan sendiri (voice note), lalu AI mengoreksi **makharijul huruf**, si
   - rekapitulasi per ayat dan daftar huruf yang paling sering perlu diperbaiki beserta letak makhrajnya
   - rincian koreksi tiap ayat: teks Arab, transliterasi, terjemahan, kata berwarna, tabel koreksi, saran latihan
   - kesimpulan & rekomendasi, catatan pembimbing, keterangan skala nilai, dan kolom tanda tangan
-  - bisa diunduh untuk satu ayat (tab Latihan) atau seluruh sesi (tab Riwayat); identitas diisi di sidebar
+  - bisa diunduh untuk satu latihan (tab Latihan) atau seluruh sesi (tab Riwayat & laporan)
+  - nama, nomor induk, kelas, pembimbing, lembaga, dan kota diisi langsung di formulir **Data pembaca**
+    pada tab Riwayat & laporan, sehingga laporan yang diunduh sudah memuat data pembaca
 
 ## Alur kerja (Groq)
 
