@@ -6,14 +6,18 @@ merekam bacaan sendiri (voice note), lalu AI mengoreksi **makharijul huruf**, si
 ## Fitur
 
 - **Ayat Al-Qur'an langsung** dari API (teks Utsmani, transliterasi, terjemahan Indonesia) untuk 114 surah
-- **Audio contoh qari** per ayat (Alafasy, Al-Husary, Abdul Basit, Al-Minshawi)
+- **Latihan beberapa ayat sekaligus** (hingga 20 ayat per rekaman): ayat tampil di panel mushaf berbingkai
+  dengan penanda nomor ayat, bisa dengan transliterasi & terjemahan per ayat. Panel ayat menggulir sendiri dan
+  perekam selalu tepat di bawahnya, jadi ayat tetap terlihat saat merekam (juga di HP)
+- **Audio contoh qari** yang memutar ayat-ayat terpilih berurutan (Alafasy, Al-Husary, Abdul Basit, Al-Minshawi)
 - **Rekam suara** langsung di browser (`st.audio_input`) atau unggah file audio
 - **Pilih penyedia AI** di sidebar:
   - **Groq** (default, gratis): Whisper large-v3 mentranskripsi → perbandingan kata & huruf → LLM (GPT-OSS 120B)
     menjelaskan koreksi makhraj dalam bahasa Indonesia
   - **Gemini**: mendengarkan audio langsung (bisa menilai sifat huruf & mad), dibantu Whisper Quran
   - **Tanpa AI**: koreksi berbasis aturan dari huruf yang tertukar + data makhraj
-- Kata ditandai warna (hijau = benar, oranye = kurang tepat, merah = salah, abu-abu = terlewat) dan
+- Setelah dikoreksi, kata di panel mushaf ditandai warna (hijau = benar, oranye = kurang tepat,
+  merah = salah, abu-abu dicoret = terlewat) dan
   huruf yang tertukar dideteksi otomatis (mis. ح terdengar ه, ص terdengar س)
 - **Panduan makhraj**: 5 makhraj umum dan detail 29 huruf hijaiyah (letak, sifat, tips, huruf yang sering tertukar)
 - **Riwayat latihan** per sesi + **laporan Word (.docx)** yang rapi dan siap cetak:
@@ -48,6 +52,7 @@ lebih terbatas dibanding Gemini.
 │   ├── ai_feedback.py         # Prompt, skema hasil & Gemini
 │   ├── rule_feedback.py       # Koreksi per huruf tanpa LLM
 │   ├── laporan_docx.py        # Laporan Word (.docx) hasil latihan
+│   ├── tampilan.py            # Gaya, panel mushaf & pemutar audio
 │   └── text_utils.py          # Normalisasi teks Arab & diff kata
 ├── data/makhraj.py            # Data referensi makharijul huruf
 ├── requirements.txt
