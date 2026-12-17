@@ -389,7 +389,8 @@ def _identitas(doc, identitas: dict, records: list[dict], dibuat: datetime):
     waktu = [r["waktu"] for r in records if isinstance(r.get("waktu"), datetime)]
     if waktu:
         awal, akhir = min(waktu), max(waktu)
-        periode = (f"{tanggal_id(awal, True)}, pukul {awal:%H.%M}–{_jam(akhir)}"
+        jam = _jam(awal) if f"{awal:%H%M}" == f"{akhir:%H%M}" else f"{awal:%H.%M}–{_jam(akhir)}"
+        periode = (f"{tanggal_id(awal, True)}, pukul {jam}"
                    if awal.date() == akhir.date()
                    else f"{tanggal_id(awal)} s.d. {tanggal_id(akhir)}")
     else:
@@ -398,6 +399,7 @@ def _identitas(doc, identitas: dict, records: list[dict], dibuat: datetime):
     metode = sorted({r.get("metode") or "-" for r in records})
     baris = [
         ("Nama Peserta", identitas.get("nama") or "………………………………………"),
+        *([("Nomor Induk", identitas["nis"])] if identitas.get("nis") else []),
         ("Kelas / Halaqah", identitas.get("kelas") or "………………………………………"),
         ("Pembimbing / Ustadz(ah)", identitas.get("pembimbing") or "………………………………………"),
         ("Lembaga", identitas.get("lembaga") or "—"),
