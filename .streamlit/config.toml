@@ -1,6 +1,15 @@
 [theme]
-primaryColor = "#059669"
 base = "light"
+primaryColor = "#0E6B57"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EEF4F1"
+textColor = "#17302B"
+borderColor = "#D5E2DC"
+# Plus Jakarta Sans: huruf karya desainer Indonesia, jelas dibaca di layar kecil
+font = "Plus Jakarta Sans:https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+
+[theme.sidebar]
+backgroundColor = "#F3F7F5"
 
 [server]
 maxUploadSize = 20
