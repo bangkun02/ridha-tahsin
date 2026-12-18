@@ -26,8 +26,9 @@ merekam bacaan sendiri (voice note), lalu AI mengoreksi **makharijul huruf**, si
 - **Pilih penyedia AI** di sidebar:
   - **Groq** (default, gratis): Whisper large-v3 mentranskripsi → perbandingan kata & huruf → LLM (GPT-OSS 120B)
     menjelaskan koreksi makhraj dalam bahasa Indonesia
-  - **Gemini**: mendengarkan audio langsung (bisa menilai sifat huruf & mad), dibantu Whisper Quran
-  - **Tanpa AI**: koreksi berbasis aturan dari huruf yang tertukar + data makhraj
+  - **Gemini**: mendengarkan audio langsung (bisa menilai sifat huruf & mad), dibantu transkripsi Groq Whisper
+  - **Tanpa AI**: koreksi berbasis aturan dari huruf yang tertukar + data makhraj (transkripsi tetap memakai
+    Groq Whisper, jadi tetap butuh Groq API Key)
 - Setelah dikoreksi, kata di panel mushaf ditandai warna (hijau = benar, oranye = kurang tepat,
   merah = salah, abu-abu dicoret = terlewat) dan
   huruf yang tertukar dideteksi otomatis (mis. ح terdengar ه, ص terdengar س)
@@ -85,8 +86,11 @@ lebih terbatas dibanding Gemini.
 **Groq (cukup ini saja):** daftar di https://console.groq.com → menu **API Keys** → *Create API Key*
 → salin kunci (diawali `gsk_`).
 
-Opsional: Gemini key (https://aistudio.google.com/apikey) dan Hugging Face token
-(https://huggingface.co/settings/tokens) bila ingin memakai Gemini atau Whisper Quran Tarteel.
+Opsional: Gemini key (https://aistudio.google.com/apikey) bila ingin memakai Gemini.
+
+Hugging Face token **tidak diperlukan**. Transkripsi memakai Groq Whisper yang gratis. Hugging Face
+Inference Providers kini meminta kredit berbayar (galat 402), dan model Tarteel tidak lagi dilayani di sana.
+Token HF hanya berguna bila Anda punya kredit HF dan tidak memakai Groq.
 
 ## 2. Jalankan di komputer
 
@@ -135,9 +139,10 @@ git push -u origin main
 | `GROQ_ASR_MODEL` | `whisper-large-v3` | Bisa `whisper-large-v3-turbo` (lebih cepat) |
 | `GEMINI_MODEL` | `gemini-3.5-flash` | Ganti ke model Gemini lain bila perlu (bila dihentikan Google, otomatis pindah ke model cadangan) |
 | `HF_ASR_MODEL` | `tarteel-ai/whisper-base-ar-quran` | Model Whisper Quran |
-| `ASR_MODE` | `api` | `api` (HF Inference), `local` (jalankan model sendiri), `off` (hanya Gemini) |
+| `ASR_MODE` | `api` | Cadangan transkripsi bila Groq tidak ada: `api` (HF Inference, berbayar), `local` (jalankan model sendiri), `off` |
 
 Jika model Tarteel tidak tersedia di HF Inference, aplikasi otomatis mencoba `openai/whisper-large-v3-turbo`.
+Bila Hugging Face menolak karena kredit habis (402) atau token salah (401/403), percobaan langsung dihentikan dengan pesan singkat.
 Untuk `ASR_MODE = "local"`, pakai `requirements-local.txt` (butuh RAM ±2 GB; di Streamlit Cloud gratis bisa lambat).
 
 ## Catatan
