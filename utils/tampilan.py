@@ -92,6 +92,8 @@ CSS = f"""
 /* kartu rekam */
 .st-key-rekam {{ background:{PANEL}; border:1px solid {GARIS}; border-radius:12px; padding:.9rem 1rem 1rem; }}
 .st-key-rekam [data-testid="stAudioInput"] {{ background:#fff; border-radius:10px; }}
+.st-key-sinyal [data-testid="stElementContainer"] {{ height:auto !important; }}
+.st-key-sinyal iframe {{ display:block; }}
 .rekam-judul {{ font-weight:650; color:{TINTA}; margin:0 0 .15rem; font-size:1rem; }}
 .rekam-ket {{ color:#4B635C; font-size:.88rem; margin:0; }}
 
@@ -250,3 +252,144 @@ a.ontimeupdate=()=>{{ document.getElementById('bar').style.width=(a.duration?100
 a.onended=()=>{{ if(i<L.length-1) load(i+1,true); else {{ ic.innerHTML=PLAY; }} }};
 show();
 </script></body></html>"""
+
+
+# ---------------------------------------------------------------- indikator sinyal
+# Ambang kualitas koneksi (median waktu balik, ms). Rekaman diunggah dari browser ke server
+# setelah perekaman selesai, jadi koneksi pengguna menentukan lancar tidaknya pengiriman.
+SINYAL_BAGUS_MS = 150
+SINYAL_CUKUP_MS = 400
+
+_SINYAL = r"""<!doctype html><html lang="id"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box} html,body{margin:0;background:transparent}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:__TINTA__;-webkit-font-smoothing:antialiased}
+.s{--w:#7C8B96;display:grid;grid-template-columns:auto 1fr auto;gap:.15rem .8rem;align-items:center;
+  padding:.55rem .7rem .6rem;background:#fff;border:1px solid __GARIS__;border-left:4px solid var(--w);border-radius:10px;
+  transition:border-color .25s ease}
+.s[data-k="bagus"]{--w:#15803D} .s[data-k="cukup"]{--w:#B45309} .s[data-k="lemah"],.s[data-k="putus"]{--w:#B91C1C}
+.bar{display:flex;align-items:flex-end;gap:3px;height:22px;grid-row:span 2}
+.bar i{display:block;width:5px;border-radius:2px;background:#D5E2DC;transition:background-color .25s ease}
+.bar i:nth-child(1){height:30%} .bar i:nth-child(2){height:55%} .bar i:nth-child(3){height:78%} .bar i:nth-child(4){height:100%}
+.bar i.on{background:var(--w)}
+.s[data-k="ukur"] .bar i{animation:pindai 1s ease-in-out infinite}
+.s[data-k="ukur"] .bar i:nth-child(2){animation-delay:.12s} .s[data-k="ukur"] .bar i:nth-child(3){animation-delay:.24s}
+.s[data-k="ukur"] .bar i:nth-child(4){animation-delay:.36s}
+@keyframes pindai{0%,100%{background:#D5E2DC}50%{background:__HIJAU__}}
+.atas{display:flex;flex-wrap:wrap;align-items:baseline;gap:.1rem .7rem;min-width:0}
+.label{font-weight:700;font-size:.92rem;color:var(--w)}
+.s[data-k="ukur"] .label{color:#4B635C}
+.ms{font-size:.84rem;color:__TINTA__;font-variant-numeric:tabular-nums}
+.ms b{font-weight:700}
+.ms span{color:#4B635C}
+.saran{grid-column:2;font-size:.82rem;line-height:1.45;color:#2D4640;margin:0}
+button{grid-row:span 2;font:inherit;font-size:.8rem;font-weight:600;color:__HIJAU__;background:#fff;border:1px solid __GARIS__;
+  border-radius:8px;padding:.35rem .6rem;cursor:pointer;display:inline-flex;align-items:center;gap:.3rem;white-space:nowrap;
+  transition:border-color .15s ease,transform .15s ease}
+button:hover{border-color:__HIJAU__} button:active{transform:scale(.97)}
+button:focus-visible{outline:2px solid __HIJAU__;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:420px){.bar{grid-row:1;grid-column:1}.atas{grid-row:1;grid-column:2}button{grid-row:1;grid-column:3}.saran{grid-column:1/-1}.atas{flex-direction:column;gap:0}button{padding:.35rem .5rem}}
+@media (prefers-reduced-motion:reduce){.s,.bar i,button{transition:none}.s[data-k="ukur"] .bar i{animation:none}}
+</style></head><body>
+<div class="s" id="s" data-k="ukur" role="status" aria-live="polite">
+  <div class="bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="atas"><span class="label" id="label">Mengukur sinyal…</span><span class="ms" id="ms"></span></div>
+  <button type="button" id="ulang" aria-label="Ukur ulang kualitas sinyal" disabled>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>Cek ulang</button>
+  <p class="saran" id="saran">Memeriksa koneksi ke server sebelum Anda merekam.</p>
+</div>
+<script>
+(function () {
+  var BAGUS = __BAGUS__, CUKUP = __CUKUP__, SAMPEL = 6, BATAS = 3000, JEDA = 20000;
+  var el = function (id) { return document.getElementById(id); };
+  var kotak = el('s'), tombol = el('ulang'), sibuk = false, timer = 0, target = null;
+
+  function muat() {
+    try { var f = window.frameElement; if (!f) return; f.style.height = Math.ceil(document.body.getBoundingClientRect().height) + 'px';
+      if (f.parentElement) f.parentElement.style.height = 'auto'; } catch (e) {}
+  }
+  // Alamat endpoint kesehatan server Streamlit, juga bila aplikasi berjalan di bawah sub-path.
+  function kandidat() {
+    var L; try { L = window.parent.location; } catch (e) { L = location; }
+    var base = L.pathname.replace(/\/(latihan)?\/?$/, '');
+    var c = [L.origin + base + '/_stcore/health', L.origin + '/_stcore/health'];
+    return c.filter(function (u, i) { return c.indexOf(u) === i; });
+  }
+  function satu(url) {
+    var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, BATAS), t0 = performance.now();
+    return fetch(url + '?t=' + Date.now() + Math.random(), { cache: 'no-store', signal: ctl.signal, credentials: 'same-origin' })
+      .then(function (r) { clearTimeout(t); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function () { return performance.now() - t0; })
+      .catch(function (e) { clearTimeout(t); throw e; });
+  }
+  function cariTarget() {
+    var c = kandidat(), i = 0;
+    return new Promise(function (ok, gagal) {
+      (function coba() {
+        if (i >= c.length) { gagal(new Error('tidak terjangkau')); return; }
+        var u = c[i++]; satu(u).then(function () { ok(u); }, coba);
+      })();
+    });
+  }
+  function median(a) { var b = a.slice().sort(function (x, y) { return x - y; }), m = b.length >> 1;
+    return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; }
+  function tampil(k, label, ms, saran, bar) {
+    kotak.setAttribute('data-k', k); el('label').textContent = label; el('ms').innerHTML = ms; el('saran').textContent = saran;
+    var i = kotak.querySelectorAll('.bar i');
+    for (var j = 0; j < i.length; j++) i[j].classList.toggle('on', j < bar);
+    muat();
+  }
+  function putus(alasan) {
+    tampil('putus', 'Tidak terhubung', '', alasan + ' Periksa data seluler atau Wi-Fi, lalu tekan Cek ulang sebelum merekam.', 0);
+  }
+  function ukur() {
+    if (sibuk) return; sibuk = true; tombol.disabled = true; clearTimeout(timer);
+    tampil('ukur', 'Mengukur sinyal…', '', 'Memeriksa koneksi ke server sebelum Anda merekam.', 0);
+    if (navigator.onLine === false) { putus('Perangkat sedang offline.'); return selesai(); }
+    (target ? Promise.resolve(target) : cariTarget()).then(function (url) {
+      target = url; var hasil = [], hilang = 0, n = 0;
+      return new Promise(function (ok) {
+        (function lagi() {
+          if (n >= SAMPEL) { ok(); return; } n++;
+          satu(url).then(function (ms) { hasil.push(ms); }, function () { hilang++; }).then(function () { setTimeout(lagi, 120); });
+        })();
+      }).then(function () {
+        if (hasil.length > 1) hasil.shift(); // permintaan pertama ikut membuka koneksi, abaikan
+        if (!hasil.length) { putus('Server tidak menjawab.'); return; }
+        var rtt = Math.round(median(hasil)), jit = 0;
+        for (var i = 1; i < hasil.length; i++) jit += Math.abs(hasil[i] - hasil[i - 1]);
+        jit = Math.round(hasil.length > 1 ? jit / (hasil.length - 1) : 0);
+        var loss = Math.round(hilang / SAMPEL * 100);
+        var net = navigator.connection && navigator.connection.effectiveType ? ' <span>· ' + navigator.connection.effectiveType.toUpperCase() + '</span>' : '';
+        var ms = '<b>' + rtt + ' ms</b> <span>· jitter ' + jit + ' ms' + (loss ? ' · ' + loss + '% gagal' : '') + '</span>' + net;
+        if (rtt <= BAGUS && loss === 0 && jit <= BAGUS) {
+          tampil('bagus', 'Sinyal bagus', ms, 'Silakan rekam. Rekaman akan terkirim dengan lancar.', rtt <= BAGUS / 2 ? 4 : 3);
+        } else if (rtt <= CUKUP && loss <= 20) {
+          tampil('cukup', 'Sinyal cukup', ms, 'Rekaman tetap bisa dikirim, tetapi mungkin lebih lama. Pakai rekaman pendek (beberapa ayat) agar lebih aman.', 2);
+        } else {
+          tampil('lemah', 'Sinyal lemah', ms, 'Sebaiknya cari sinyal yang lebih baik dulu, misalnya pindah ke dekat jendela atau Wi-Fi. Rekaman bisa gagal terkirim.', 1);
+        }
+      });
+    }).catch(function () { putus('Server aplikasi tidak bisa dijangkau.'); }).then(selesai);
+  }
+  function selesai() { sibuk = false; tombol.disabled = false; timer = setTimeout(ukur, JEDA); }
+  tombol.addEventListener('click', ukur);
+  addEventListener('online', ukur); addEventListener('offline', function () { clearTimeout(timer); putus('Perangkat sedang offline.'); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !sibuk) ukur(); else clearTimeout(timer); });
+  addEventListener('resize', muat);
+  ukur();
+})();
+</script></body></html>"""
+
+
+def render_sinyal() -> str:
+    """Indikator kualitas sinyal (ping ke server, jitter, kegagalan) untuk kartu rekam."""
+    ganti = {"__TINTA__": TINTA, "__HIJAU__": HIJAU, "__GARIS__": GARIS,
+             "__BAGUS__": str(SINYAL_BAGUS_MS), "__CUKUP__": str(SINYAL_CUKUP_MS)}
+    isi = _SINYAL
+    for k, v in ganti.items():
+        isi = isi.replace(k, v)
+    return isi
