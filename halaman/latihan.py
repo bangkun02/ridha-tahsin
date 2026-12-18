@@ -156,7 +156,7 @@ def metode_penilaian(hasil: dict) -> str:
     if provider == "Groq":
         teks = f"Groq {GROQ_ASR_MODEL} + {hasil.get('groq_model') or GROQ_MODEL}"
     elif provider == "Gemini":
-        teks = f"Gemini {GEMINI_MODEL} (mendengar audio)"
+        teks = f"Gemini {hasil.get('gemini_model') or GEMINI_MODEL} (mendengar audio)"
     else:
         teks = "Berbasis aturan (tanpa LLM)"
     if hasil.get("gemini_error") and hasil.get("feedback"):
@@ -207,7 +207,8 @@ def analisis(audio_bytes: bytes, ext: str, mime: str) -> dict:
         elif provider == "Gemini" and gemini_key:
             st.write("Menilai makhraj dan tajwid dengan Gemini…")
             try:
-                fb = ai_feedback.analyze(audio_bytes, mime, prompt, gemini_key, GEMINI_MODEL)
+                fb, hasil["gemini_model"] = ai_feedback.analyze(audio_bytes, mime, prompt, gemini_key,
+                                                                GEMINI_MODEL)
                 hasil["feedback"] = fb
                 if not teks_whisper and fb.audio_valid and fb.transkripsi:
                     res, extra, skor_kata = compare_words(teks_target, fb.transkripsi)

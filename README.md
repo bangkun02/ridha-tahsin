@@ -133,7 +133,7 @@ git push -u origin main
 | `AI_PROVIDER` | `groq` | `groq`, `gemini`, atau `tanpa` (pilihan awal di sidebar) |
 | `GROQ_MODEL` | `openai/gpt-oss-120b` | Bisa `openai/gpt-oss-20b` (lebih cepat). Bila model dihentikan Groq, aplikasi otomatis memakai model cadangan |
 | `GROQ_ASR_MODEL` | `whisper-large-v3` | Bisa `whisper-large-v3-turbo` (lebih cepat) |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Ganti ke model Gemini lain bila perlu |
+| `GEMINI_MODEL` | `gemini-3.5-flash` | Ganti ke model Gemini lain bila perlu (bila dihentikan Google, otomatis pindah ke model cadangan) |
 | `HF_ASR_MODEL` | `tarteel-ai/whisper-base-ar-quran` | Model Whisper Quran |
 | `ASR_MODE` | `api` | `api` (HF Inference), `local` (jalankan model sendiri), `off` (hanya Gemini) |
 
