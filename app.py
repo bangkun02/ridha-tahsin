@@ -4,11 +4,79 @@ Titik masuk Streamlit: halaman pembuka (beranda) lalu halaman latihan.
 """
 from __future__ import annotations
 
+import ast
+import hashlib
+import importlib
+import sys
+import threading
 from pathlib import Path
 
 import streamlit as st
 
-HALAMAN = Path(__file__).parent / "halaman"
+AKAR = Path(__file__).parent
+HALAMAN = AKAR / "halaman"
+PAKET = ("utils", "data")
+
+
+@st.cache_resource
+def _kunci_muat_ulang() -> threading.Lock:
+    return threading.Lock()
+
+
+def _sidik(path: str) -> str:
+    return hashlib.sha1(Path(path).read_bytes()).hexdigest()
+
+
+def _bergantung(path: str) -> set[str]:
+    """Nama modul utils/data yang di-import oleh file ini."""
+    hasil = set()
+    for node in ast.walk(ast.parse(Path(path).read_text(encoding="utf-8"))):
+        if isinstance(node, ast.ImportFrom) and node.module and node.module.split(".")[0] in PAKET:
+            if node.module in PAKET:  # from utils import tampilan
+                hasil.update(f"{node.module}.{a.name}" for a in node.names)
+            else:
+                hasil.add(node.module)
+        elif isinstance(node, ast.Import):
+            hasil.update(a.name for a in node.names if a.name.split(".")[0] in PAKET)
+    return hasil
+
+
+def muat_ulang_modul_berubah():
+    """Muat ulang modul utils/ dan data/ yang isinya berubah sejak di-import.
+
+    Setelah pembaruan dari GitHub, Streamlit Cloud menjalankan ulang halaman dengan kode baru,
+    tetapi modul yang sudah di-import tetap versi lama di memori, sehingga halaman baru bisa
+    memanggil fungsi yang belum ada (AttributeError). app.py selalu dibaca ulang, jadi
+    pemeriksaan di sini memperbaikinya tanpa perlu Reboot app.
+    """
+    modul = {n: m for n, m in list(sys.modules.items())
+             if n.split(".")[0] in PAKET and "." in n and getattr(m, "__file__", None)
+             and Path(m.__file__).resolve().is_relative_to(AKAR.resolve())}
+    try:
+        sidik = {n: _sidik(m.__file__) for n, m in modul.items()}
+    except OSError:
+        return
+    # Modul tanpa tanda bisa jadi dimuat oleh versi app.py sebelumnya: muat ulang sekali.
+    if all(getattr(m, "__sidik_sumber__", None) == sidik[n] for n, m in modul.items()):
+        return
+    with _kunci_muat_ulang():
+        # Semua dimuat ulang, dependensi lebih dulu, agar `from x import y` ikut memakai versi baru.
+        sisa = {n: _bergantung(m.__file__) & set(modul) for n, m in modul.items()}
+        urutan = []
+        while sisa:
+            siap = sorted(n for n, d in sisa.items() if not d - set(urutan)) or sorted(sisa)[:1]
+            for n in siap:
+                urutan.append(n)
+                del sisa[n]
+        for n in urutan:
+            try:
+                importlib.reload(modul[n])
+            except Exception:  # biarkan halaman menampilkan galat aslinya bila ada
+                pass
+            modul[n].__sidik_sumber__ = sidik[n]
+
+
+muat_ulang_modul_berubah()
 
 st.set_page_config(page_icon="📖", layout="wide")
 
