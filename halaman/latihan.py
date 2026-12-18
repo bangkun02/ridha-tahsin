@@ -39,6 +39,17 @@ WIB = timezone(timedelta(hours=7), "WIB")
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 MAKS_AYAT = 20  # batas ayat per sekali rekam agar rekaman & analisis tetap ringan
 
+
+def baris_transkripsi(groq_key, hf_token, tanda_kosong: str) -> str:
+    """Satu baris status layanan yang mengubah rekaman menjadi teks."""
+    if groq_key:
+        return f"✅ Transkripsi: Groq {GROQ_ASR_MODEL} (gratis)"
+    if ASR_MODE == "local":
+        return f"✅ Transkripsi: Whisper Quran lokal ({ASR_MODEL})"
+    if ASR_MODE == "api" and hf_token:
+        return "✅ Transkripsi: Hugging Face (butuh kredit)"
+    return f"{tanda_kosong} Transkripsi: belum ada (isi GROQ_API_KEY)"
+
 MIME = {"wav": "audio/wav", "mp3": "audio/mp3", "ogg": "audio/ogg", "flac": "audio/flac",
         "aac": "audio/aac", "webm": "audio/webm"}
 
@@ -91,25 +102,28 @@ with st.sidebar:
     st.subheader("Penilaian AI", divider="gray")
     provider = st.radio("Penyedia AI", PROVIDERS, index=_default_idx, key="provider", label_visibility="collapsed")
     groq_key = gemini_key = None
+    groq_rahasia = secret("GROQ_API_KEY")
     if provider == "Groq":
-        groq_key = secret("GROQ_API_KEY") or st.text_input(
+        groq_key = groq_rahasia or st.text_input(
             "Groq API Key", type="password", key="groq_key", help="Gratis di https://console.groq.com/keys")
-        hf_token = secret("HF_TOKEN")  # opsional: cadangan Whisper Quran
+        hf_token = secret("HF_TOKEN")  # opsional: cadangan transkripsi
         st.caption(f"{'✅' if groq_key else '⚠️'} Transkripsi: {GROQ_ASR_MODEL}  \n"
                    f"{'✅' if groq_key else '⚠️'} Penjelasan: {GROQ_MODEL}")
     elif provider == "Gemini":
         gemini_key = secret("GEMINI_API_KEY") or st.text_input(
             "Gemini API Key", type="password", key="gemini_key", help="Gratis di https://aistudio.google.com/apikey")
+        groq_key = groq_rahasia  # transkripsi pembantu gratis dengan Groq Whisper bila tersedia
         hf_token = secret("HF_TOKEN") or (st.text_input(
             "Hugging Face Token (opsional)", type="password", key="hf_token",
-            help="Gratis di https://huggingface.co/settings/tokens") if ASR_MODE == "api" else None)
-        st.caption(f"{'✅' if gemini_key else '⚠️'} Gemini: {GEMINI_MODEL}  \n"
-                   f"{'✅' if (hf_token or ASR_MODE != 'api') else '➖'} Whisper Quran (mode: {ASR_MODE})")
+            help="Cadangan transkripsi. Hugging Face kini meminta kredit berbayar untuk model Whisper.")
+            if ASR_MODE == "api" and not groq_key else None)
+        st.caption(f"{'✅' if gemini_key else '⚠️'} Gemini: {GEMINI_MODEL}  \n{baris_transkripsi(groq_key, hf_token, '➖')}")
     else:
-        hf_token = secret("HF_TOKEN") or (st.text_input(
-            "Hugging Face Token", type="password", key="hf_token",
-            help="Gratis di https://huggingface.co/settings/tokens") if ASR_MODE == "api" else None)
-        st.caption(f"{'✅' if (hf_token or ASR_MODE != 'api') else '⚠️'} Whisper Quran (mode: {ASR_MODE})  \n"
+        groq_key = groq_rahasia or st.text_input(
+            "Groq API Key (untuk transkripsi)", type="password", key="groq_key",
+            help="Gratis di https://console.groq.com/keys. Dipakai hanya untuk mengubah rekaman menjadi teks.")
+        hf_token = secret("HF_TOKEN")
+        st.caption(f"{baris_transkripsi(groq_key, hf_token, '⚠️')}  \n"
                    "Koreksi dari perbandingan huruf dan data makhraj, tanpa LLM.")
 
 
@@ -170,17 +184,19 @@ def analisis(audio_bytes: bytes, ext: str, mime: str) -> dict:
     hasil = {"waktu": sekarang.strftime("%H.%M"), "dt": sekarang}
     with st.status("Menganalisis bacaan…", expanded=True) as status:
         teks_whisper, info, res, skor_kata = None, "", None, None
-        if provider == "Groq":
+        if groq_key:
             st.write(f"Mentranskripsi rekaman dengan Groq {GROQ_ASR_MODEL}…")
             try:
                 teks_whisper = groq_ai.transcribe(audio_bytes, f"rekaman.{ext}", groq_key, GROQ_ASR_MODEL)
                 info = f"Groq {GROQ_ASR_MODEL}"
             except Exception as e:
                 info = f"Groq Whisper gagal: {e}"
-        if not teks_whisper and (provider != "Groq" or hf_token):
+        if not teks_whisper and ((ASR_MODE == "api" and hf_token) or ASR_MODE == "local"):
             st.write("Mentranskripsi rekaman dengan Whisper Quran…")
             teks_whisper, info2 = asr.transcribe(audio_bytes, ASR_MODE, hf_token, ASR_MODEL)
             info = f"{info} | {info2}" if info else info2
+        if not teks_whisper and not info:
+            info = "Belum ada layanan transkripsi (isi GROQ_API_KEY)"
         hasil["whisper"], hasil["whisper_info"] = teks_whisper, info
         diff_txt = None
         if teks_whisper:
@@ -288,8 +304,8 @@ with tab_latihan:
         if provider == "Gemini" and not gemini_key:
             st.error("Masukkan Gemini API Key di sidebar, bagian Penilaian AI.")
             st.stop()
-        if provider.startswith("Tanpa") and not (hf_token or ASR_MODE != "api"):
-            st.error("Mode tanpa AI butuh Hugging Face Token (atau ASR_MODE = \"local\").")
+        if provider.startswith("Tanpa") and not (groq_key or (ASR_MODE == "api" and hf_token) or ASR_MODE == "local"):
+            st.error("Mode tanpa AI butuh Groq API Key (gratis) di sidebar untuk mengubah rekaman menjadi teks.")
             st.stop()
         ext = (sumber.name.rsplit(".", 1)[-1] if "." in sumber.name else "wav").lower()
         hasil = analisis(sumber.getvalue(), ext, MIME.get(ext, sumber.type or "audio/wav"))
