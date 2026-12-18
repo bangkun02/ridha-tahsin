@@ -258,6 +258,12 @@ with tab_latihan:
         st.html(f'<p class="rekam-judul">Rekam bacaan ayat {label}</p>'
                 '<p class="rekam-ket">Tekan mikrofon, baca dengan tartil sambil melihat ayat di atas, '
                 'lalu tekan lagi untuk berhenti.</p>')
+        with st.container(key="sinyal"):
+            sinyal = tampilan.render_sinyal()
+            if hasattr(st, "iframe"):
+                st.iframe(sinyal, height=62)
+            else:
+                components.html(sinyal, height=62)
         rekaman = st.audio_input("Rekam bacaan", key=f"rec_{kunci}", label_visibility="collapsed")
         aksi = st.container(horizontal=True, vertical_alignment="center", gap="small")
         with aksi.popover("Unggah file audio", icon=":material/upload_file:"):

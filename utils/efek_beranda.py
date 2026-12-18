@@ -374,7 +374,7 @@ if (halus && !reduce) {
 if (reduce) kep.classList.remove('goyang');
 function muat() {
   try { var f = window.frameElement; if (!f) return;
-    f.style.height = Math.ceil(document.documentElement.scrollHeight) + 'px';
+    f.style.height = Math.ceil(document.body.getBoundingClientRect().height) + 'px';
     if (f.parentElement) f.parentElement.style.height = 'auto'; } catch (e) {}
 }
 addEventListener('resize', muat); if (document.fonts) document.fonts.ready.then(muat);

@@ -19,6 +19,10 @@ merekam bacaan sendiri (voice note), lalu AI mengoreksi **makharijul huruf**, si
   perekam selalu tepat di bawahnya, jadi ayat tetap terlihat saat merekam (juga di HP)
 - **Audio contoh qari** yang memutar ayat-ayat terpilih berurutan (Alafasy, Al-Husary, Abdul Basit, Al-Minshawi)
 - **Rekam suara** langsung di browser (`st.audio_input`) atau unggah file audio
+- **Indikator kualitas sinyal** di kartu rekam: mengukur ping (ms), jitter, dan permintaan yang gagal dari
+  browser ke server aplikasi, lalu memberi status *Sinyal bagus* (≤150 ms, silakan rekam), *Sinyal cukup*
+  (≤400 ms), *Sinyal lemah* (sebaiknya cari sinyal lebih baik), atau *Tidak terhubung*. Diukur ulang tiap
+  20 detik dan bisa dicek ulang manual
 - **Pilih penyedia AI** di sidebar:
   - **Groq** (default, gratis): Whisper large-v3 mentranskripsi → perbandingan kata & huruf → LLM (GPT-OSS 120B)
     menjelaskan koreksi makhraj dalam bahasa Indonesia
